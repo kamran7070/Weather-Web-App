@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Skye Weather</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;900&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <!-- Background layers -->
+  <div class="bg-gradient" id="bgGradient"></div>
+  <div class="bg-blur-orb orb-a"></div>
+  <div class="bg-blur-orb orb-b"></div>
+  <canvas id="particleCanvas"></canvas>
+
+  <div class="app">
+
+    <!-- Header -->
+    <header class="header">
+      <div class="logo">
+        <span class="logo-icon">◈</span>
+        <span class="logo-text">My Weather App</span>
+      </div>
+      <div class="header-right" id="locationTag" style="display:none">
+        <span class="live-dot"></span>
+        <span id="headerLocation">—</span>
+      </div>
+    </header>
+
+    <!-- Search -->
+    <section class="search-section">
+      <div class="search-container">
+        <div class="search-box" id="searchBox">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+          </svg>
+          <input
+            type="text"
+            id="cityInput"
+            class="search-input"
+            placeholder="Search city or location…"
+            autocomplete="off"
+          />
+          <button class="search-btn" id="searchBtn" onclick="fetchWeather()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Error -->
+    <div class="error-banner" id="errorBanner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <span id="errorText">Error</span>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-state" id="loadingState">
+      <div class="loader-ring"></div>
+      <span>Fetching weather…</span>
+    </div>
+
+    <!-- Weather Content -->
+    <main class="weather-content" id="weatherContent" style="display:none">
+
+      <!-- Hero card -->
+      <div class="hero-card" id="heroCard">
+        <div class="hero-top">
+          <div class="location-block">
+            <h1 class="city" id="city">—</h1>
+            <p class="region" id="region">—</p>
+          </div>
+          <div class="datetime-block">
+            <div class="time" id="currentTime">—</div>
+            <div class="date" id="currentDate">—</div>
+          </div>
+        </div>
+
+        <div class="hero-center">
+          <div class="condition-emoji" id="conditionEmoji">—</div>
+          <div class="temp-display">
+            <span class="temp-value" id="tempValue">—</span>
+            <div class="temp-controls">
+              <div class="unit-switch">
+                <button class="unit-btn active" id="btnC" onclick="switchUnit('metric')">C</button>
+                <button class="unit-btn" id="btnF" onclick="switchUnit('imperial')">F</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-bottom">
+          <div class="condition-label" id="conditionLabel">—</div>
+          <div class="minmax">
+            <span id="tempLow">—</span>
+            <span class="minmax-sep">↕</span>
+            <span id="tempHigh">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feels like + UV row -->
+      <div class="row-cards">
+        <div class="mini-card">
+          <div class="mini-icon">🌡️</div>
+          <div class="mini-label">Feels Like</div>
+          <div class="mini-val" id="feelsLike">—</div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-icon">💧</div>
+          <div class="mini-label">Humidity</div>
+          <div class="mini-val" id="humidity">—</div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-icon">🌬️</div>
+          <div class="mini-label">Wind</div>
+          <div class="mini-val" id="wind">—</div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-icon">👁️</div>
+          <div class="mini-label">Visibility</div>
+          <div class="mini-val" id="visibility">—</div>
+        </div>
+      </div>
+
+      <!-- Pressure + Sunrise/Sunset -->
+      <div class="row-cards">
+        <div class="wide-card">
+          <div class="wide-label">Pressure</div>
+          <div class="wide-val" id="pressure">—</div>
+          <div class="pressure-bar-wrap">
+            <div class="pressure-bar" id="pressureBar"></div>
+          </div>
+        </div>
+        <div class="wide-card sun-card">
+          <div class="sun-row">
+            <div>
+              <div class="wide-label">☀️ Sunrise</div>
+              <div class="wide-val" id="sunrise">—</div>
+            </div>
+            <div class="sun-arc-wrap">
+              <svg class="sun-arc" viewBox="0 0 80 44">
+                <path d="M4 40 Q40 0 76 40" stroke="rgba(255,200,80,0.25)" stroke-width="2" fill="none"/>
+                <path d="M4 40 Q40 0 76 40" stroke="rgba(255,200,80,0.9)" stroke-width="2" fill="none"
+                      stroke-dasharray="120" stroke-dashoffset="120" id="sunArcPath" style="transition:stroke-dashoffset 1.2s ease"/>
+                <circle cx="4" cy="40" r="3" fill="rgba(255,200,80,0.5)"/>
+                <circle cx="76" cy="40" r="3" fill="rgba(255,200,80,0.5)"/>
+                <circle id="sunDot" cx="4" cy="40" r="4" fill="#FFD84D"/>
+              </svg>
+            </div>
+            <div>
+              <div class="wide-label">🌙 Sunset</div>
+              <div class="wide-val" id="sunset">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Empty state -->
+    <div class="empty-state" id="emptyState">
+      <div class="empty-emoji">🌍</div>
+      <p class="empty-title">Where in the world?</p>
+      <p class="empty-sub">Type any city to get live weather</p>
+    </div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
